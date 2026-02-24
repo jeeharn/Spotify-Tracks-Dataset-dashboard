@@ -3,22 +3,21 @@ import pandas as pd
 import plotly.express as px
 
 st.set_page_config(
-    page_title="Spotify Tracks Dashboard",
-    page_icon="🎵",
+    page_title="Honda Car Selling Dashboard",
+    page_icon="🚗",
     layout="wide"
 )
 
-st.title("🎧 Spotify Tracks Interactive Dashboard")
-st.markdown("Dashboard สำหรับวิเคราะห์ข้อมูลเพลงจาก Spotify")
+st.title("🚘 Honda Car Selling Interactive Dashboard")
+st.markdown("Dashboard สำหรับวิเคราะห์ข้อมูลการขายรถ Honda")
 
 # ===============================
 # Upload CSV
 # ===============================
-uploaded_file = st.file_uploader("📂 Upload Spotify CSV File", type=["csv"])
+uploaded_file = st.file_uploader("📂 Upload Honda Car Selling CSV File", type=["csv"])
 
 if uploaded_file:
 
-    # อ่านไฟล์ CSV
     df = pd.read_csv(uploaded_file)
 
     st.subheader("📄 ข้อมูลทั้งหมด (Raw Data)")
@@ -29,71 +28,77 @@ if uploaded_file:
     # ===============================
     st.sidebar.header("🔎 Filters")
 
-    # เลือกศิลปิน
-    if "artists" in df.columns:
-        artists = df["artists"].unique()
-        selected_artists = st.sidebar.multiselect(
-            "เลือกศิลปิน",
-            artists,
-            default=artists
+    # Filter ตามปี
+    if "Year" in df.columns:
+        years = sorted(df["Year"].unique())
+        selected_years = st.sidebar.multiselect(
+            "เลือกปี",
+            years,
+            default=years
         )
-        df = df[df["artists"].isin(selected_artists)]
+        df = df[df["Year"].isin(selected_years)]
 
-    # เลือกแนวเพลง
-    if "genre" in df.columns:
-        genres = df["genre"].unique()
-        selected_genres = st.sidebar.multiselect(
-            "เลือกแนวเพลง",
-            genres,
-            default=genres
+    # Filter ตามเกียร์
+    if "Transmission" in df.columns:
+        trans = df["Transmission"].unique()
+        selected_trans = st.sidebar.multiselect(
+            "เลือกเกียร์",
+            trans,
+            default=trans
         )
-        df = df[df["genre"].isin(selected_genres)]
+        df = df[df["Transmission"].isin(selected_trans)]
+
+    # Filter ตาม Fuel
+    if "Fuel_Type" in df.columns:
+        fuels = df["Fuel_Type"].unique()
+        selected_fuels = st.sidebar.multiselect(
+            "เลือกเชื้อเพลิง",
+            fuels,
+            default=fuels
+        )
+        df = df[df["Fuel_Type"].isin(selected_fuels)]
 
     # ===============================
-    # Top 10 Most Popular
+    # Price Distribution
     # ===============================
-    st.subheader("🏆 Top 10 Songs by Popularity")
+    st.subheader("💰 Price Distribution")
 
-    if "popularity" in df.columns:
-        top_pop = df.sort_values(by="popularity", ascending=False).head(10)
-
-        fig1 = px.bar(
-            top_pop,
-            x="popularity",
-            y="track_name",
-            orientation="h",
-            text="popularity",
-            title="Top 10 Most Popular Tracks"
+    if "Price" in df.columns:
+        fig1 = px.histogram(
+            df,
+            x="Price",
+            nbins=25,
+            title="Distribution of Selling Price"
         )
-        fig1.update_traces(textposition="outside")
         st.plotly_chart(fig1, use_container_width=True)
 
     # ===============================
-    # Duration vs Popularity Scatter
+    # Price vs KM Driven
     # ===============================
-    st.subheader("📊 Duration vs Popularity")
+    st.subheader("📊 Price vs KM Driven")
 
-    if "duration_ms" in df.columns and "popularity" in df.columns:
+    if "Price" in df.columns and "Kms_Driven" in df.columns:
         fig2 = px.scatter(
             df,
-            x="duration_ms",
-            y="popularity",
-            hover_data=["track_name", "artists"],
-            title="Track Duration vs Popularity"
+            x="Kms_Driven",
+            y="Price",
+            hover_data=["Model", "Year"],
+            title="Price vs Kms Driven"
         )
         st.plotly_chart(fig2, use_container_width=True)
 
     # ===============================
-    # Feature Histogram (Energy)
+    # Average Price by Year
     # ===============================
-    st.subheader("📈 Energy Distribution")
+    st.subheader("📈 Average Price by Year")
 
-    if "energy" in df.columns:
-        fig3 = px.histogram(
-            df,
-            x="energy",
-            nbins=20,
-            title="Distribution of Energy Level"
+    if "Year" in df.columns and "Price" in df.columns:
+        avg_df = df.groupby("Year")["Price"].mean().reset_index()
+        fig3 = px.line(
+            avg_df,
+            x="Year",
+            y="Price",
+            title="Average Selling Price by Year"
         )
         st.plotly_chart(fig3, use_container_width=True)
 
@@ -104,9 +109,9 @@ if uploaded_file:
 
     csv = df.to_csv(index=False).encode("utf-8")
     st.download_button(
-        label="Download Spotify Filtered Data",
+        label="Download Filtered Data",
         data=csv,
-        file_name="spotify_filtered.csv",
+        file_name="filtered_honda_cars.csv",
         mime="text/csv"
     )
 
